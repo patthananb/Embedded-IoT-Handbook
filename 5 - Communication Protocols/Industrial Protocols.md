@@ -38,19 +38,8 @@ CAN uses Carrier Sense Multiple Access with Collision Detection and Arbitration 
 
 **Frame Structure:**
 
-```
-SOF | Arbitration | Control | Data | CRC | ACK | EOF | ITM
- 1  | 11 or 29b  |  6 bits | 0-64 | 16  | 2   | 7   | 3
-```
-
-- **SOF**: 1 dominant bit
-- **Arbitration Field**: 11-bit (standard) or 29-bit (extended) identifier, RTR bit
-- **Control Field**: IDE bit, reserved, DLC[3:0]
-- **Data**: 0-8 bytes (Classic CAN) or 0-64 bytes (CAN FD)
-- **CRC**: 15-bit polynomial $G(x) = x^{15} + x^{14} + x^{10} + x^8 + x^7 + x^4 + x^3 + 1$
-- **ACK**: Transmitter sends recessive, receivers override with dominant
-- **EOF**: 7 recessive bits
-- **ITM**: 3-bit intermission gap
+![[can-frame.png|520]]
+*CAN base-format frame: SOF (1 bit) | Arbitration (11/29 bits) | Control (6 bits) | Data (0–8 bytes) | CRC (16 bits) | ACK (2 bits) | EOF (7 bits) | ITM (3 bits). (Image: Wikimedia Commons)*
 
 **Bit Timing:**
 
@@ -274,21 +263,7 @@ Examples:
 
 **Termination & Biasing:**
 
-```
-      RS-485 Bus (A/B lines)
-      │                   │
-    120Ω                120Ω
-    Termination       Termination
-      │                   │
-    ┌─┴─┐              ┌─┴─┐
-    │ M │ ────────────── │ S │
-    └───┘              └───┘
-    Master           Slave 1
-     │                │
-    ┌┴─ Bias Pull-up (510-680Ω to +5V)
-    │
-    └─ Bias Pull-down (510-680Ω to GND)
-```
+RS-485 buses require 120Ω termination resistors at both ends (connected between A and B lines) and bias resistors: a pull-up (510–680Ω to +5V) and pull-down (510–680Ω to GND) on one end to set the idle differential voltage. Master and slaves connect in parallel to the A and B lines; the master pulls A HIGH and B LOW to transmit a dominant bit (logic 0), while slaves release the lines to let pull-ups restore the idle voltage (recessive, logic 1).
 
 **Bias and Termination Resistor Sizing Worked Example:**
 
@@ -329,6 +304,16 @@ At 115.2 kbps: $t_{turnround} = 303.8 \mu s$
 2. **Time-division**: Master gives explicit turn permission to each slave
 3. **Token passing**: Nodes pass right-to-transmit token sequentially
 4. **Silence detection**: Node waits for bus idle before transmitting
+
+**RS-485 Physical Layer Specifications:**
+
+- Differential threshold: ±200 mV minimum for bit recognition
+- Common mode voltage range: -7V to +12V
+- Input impedance: 12 kΩ minimum
+- Common transceivers:
+  - MAX485 (5V compatible, standard I/O)
+  - SP3485EN (3.3V compatible, low-power)
+- Failsafe biasing prevents floating bus state when no driver is active; pull-up and pull-down resistors (typically 560–680 Ω) establish a recessive idle voltage (~1V differential)
 
 **ArduinoCore Example - RS-485 with MAX485 Transceiver:**
 
@@ -505,76 +490,11 @@ At 115.2 kbps: $t_{char} = 86.8 \mu s$
 
 **MAX232 Level Shifter Circuit:**
 
-The MAX232 converts between RS-232 voltage levels (-12V to +12V) and TTL/CMOS levels (0V to +5V) using a charge pump and external capacitors.
+The MAX232 converts between RS-232 voltage levels (-12V to +12V) and TTL/CMOS levels (0V to +5V) using an on-chip charge pump and external capacitors. The chip contains an internal 1.5 MHz oscillator that generates ±10V from a single +5V supply using four external capacitors: C1 and C3 (1 µF each) pump the voltage rails, while C2 and C4 (1 µF each) smooth the output. Typical connection: +5V → C1 → MAX232, with GND and C3/C4 completing the charge-pump circuit. TX/RX lines invert; CTS/RTS lines cross (DTE pin 7 RTS → DCE pin 8 CTS, and vice versa).
 
-**Internal Architecture:**
-```
-UART TX (0-5V)  → [Inverter & Level Shifter] → RS-232 OUT (-12 to +12V)
-RS-232 IN (-12 to +12V) → [Comparator] → UART RX (0-5V)
+**Null Modem Cable (DTE-to-DTE Crossover):**
 
-Charge Pump: Internal oscillator (1.5 MHz typical)
-  Generates ±10V from single +5V supply using 4 external capacitors
-```
-
-**External Capacitor Requirements:**
-
-MAX232 uses a voltage doubler circuit:
-```
-     +5V
-      │
-      ├──[C1]──┬──[Charge Pump]──(generates +10V)
-      │        │
-     GND      GND
-      │
-      ├──[C3]──┬──[Charge Pump]──(generates -10V)
-      │        │
-     GND      GND
-      │
-C2: Smoothing (+ rail)
-C4: Smoothing (- rail)
-```
-
-Typical capacitor values:
-- C1, C3 (charge pump): 1 µF ceramic or film
-- C2, C4 (output smoothing): 1 µF ceramic
-
-**Example Schematic:**
-```
-         +5V
-          │
-          ├──[1µF C1]──┬─ [MAX232]
-          │            │
-         GND          GND
-         
-         TXD (TTL) ──→ [1→2] MAX232 ──→ -12V to +12V → RS-232 TXD
-         RXD (TTL) ←── [13→12] MAX232 ← -12V to +12V ← RS-232 RXD
-         
-         CTS (TTL) ←── [11→12] MAX232 ← RS-232 CTS
-         RTS (TTL) ──→ [14→13] MAX232 ──→ RS-232 RTS
-```
-
-**Null Modem Cable Wiring (DTE-to-DTE Crossover):**
-
-Used to connect two DTE devices (computers) directly without a DCE (modem):
-
-```
-DTE1 (Computer A)          DTE2 (Computer B)
-Pin 2 (RXD) ────────────→ Pin 3 (TXD)
-Pin 3 (TXD) ←──────────── Pin 2 (RXD)
-Pin 7 (RTS) ────────────→ Pin 8 (CTS)
-Pin 8 (CTS) ←──────────── Pin 7 (RTS)
-Pin 4 (DTR) ────────┬───→ Pin 6 (DSR)
-                    │
-Pin 1 (DCD) ────────┘
-Pin 5 (GND) ────────────→ Pin 5 (GND)
-```
-
-**Handshake Sequence:**
-1. DTE A: Sets DTR (Pin 4) → Low
-2. DTE B: Echoes DTR→DSR and DTR→DCD (loopback)
-3. DTE A: Asserts RTS (Pin 7) → Low (wants to transmit)
-4. DTE B: Echoes RTS→CTS (loopback)
-5. Data exchange begins
+To connect two computers (both DTEs) directly without a modem, cross the TX/RX pins and loop back the handshake signals: DTE1 Pin 2 (RXD) ↔ DTE2 Pin 3 (TXD); DTE1 Pin 3 (TXD) ↔ DTE2 Pin 2 (RXD); DTE1 Pin 7 (RTS) ↔ DTE2 Pin 8 (CTS); DTE1 Pin 4 (DTR) ↔ DTE2 Pins 6 (DSR) and 1 (DCD) shorted together; both Pins 5 (GND) connected. Handshake: Device A asserts DTR (low), Device B echoes it to DSR and DCD; Device A asserts RTS (low) to request transmission, Device B echoes it to CTS; communication proceeds.
 
 ---
 
@@ -584,10 +504,7 @@ Application-layer master-slave protocol for industrial control.
 
 **RTU Frame:**
 
-```
-[SLAVE_ID][FUNCTION_CODE][DATA][CRC_LOW][CRC_HIGH]
-  1 byte      1 byte       n      1 byte    1 byte
-```
+Modbus RTU uses a compact binary format: [Slave_ID (1 byte)] [Function_Code (1 byte)] [Data (n bytes)] [CRC_Low (1 byte)] [CRC_High (1 byte)]. The slave ID (1–247) selects the target device; the function code (01–16, or 01–06 and 15–16 in subsets) specifies the operation (e.g., 0x03 = read holding registers); data bytes contain parameters and register values; CRC-16 (polynomial 0xA001) covers all preceding bytes.
 
 **CRC-16 (Modbus Polynomial):**
 
@@ -870,6 +787,102 @@ void writeMultipleCoils(uint16_t address, uint8_t *values, uint16_t count) {
   if (result == node.ku8MBSuccess) {
     Serial.println("Coils written successfully");
   }
+}
+```
+
+---
+
+### SDM120 Power Meter — Real-World Modbus RTU Example
+
+The SDM120 is a single-phase power meter commonly used in industrial and commercial applications, communicating via Modbus RTU over RS-485.
+
+**Device Specifications:**
+
+- **Voltage range:** 176–276 V AC (50/60 Hz)
+- **Current range:** 0.25–5 A (maximum 45 A overload)
+- **Accuracy:** 0.5% (Class 1 meter)
+- **Protocol:** Modbus RTU, function code 0x04 (Read Input Registers)
+- **Default baud rate:** 2400 bps (configurable via potentiometer)
+- **Default slave address:** 1 (configurable via DIP switches)
+
+**Key Register Addresses (Input Registers, function code 0x04):**
+
+| Parameter | Address | Data Type | Notes |
+|-----------|---------|-----------|-------|
+| Voltage (V) | 0x0000 | 32-bit float | RMS voltage across L-N |
+| Current (A) | 0x0006 | 32-bit float | RMS current |
+| Active Power (W) | 0x000C | 32-bit float | Instantaneous power |
+| Energy (kWh) | 0x0150 | 32-bit float | Cumulative energy |
+
+**Protocol Details:**
+
+Modbus RTU reads from the SDM120 use function code 0x04 (Read Input Registers). Each 32-bit float spans two consecutive 16-bit registers. For example, reading voltage at 0x0000 requires reading 2 registers (addresses 0x0000 and 0x0001); the master combines them as:
+
+$$V = (H_{0x0000} \ll 16) | L_{0x0001}$$
+
+where $H$ and $L$ denote high and low 16-bit words.
+
+CRC-16 checksum validation (Modbus polynomial 0xA001) is required for all frames.
+
+**ArduinoCore Example — Reading SDM120 Voltage and Current:**
+
+```cpp
+#include <ModbusMaster.h>
+#include <SoftwareSerial.h>
+
+SoftwareSerial sdm_serial(10, 11);  // RX=10, TX=11
+ModbusMaster sdm_node;
+
+#define SDM120_ADDR 1
+#define DE_PIN 2
+
+void preTransmission() {
+  digitalWrite(DE_PIN, HIGH);  // Enable transmit
+}
+
+void postTransmission() {
+  digitalWrite(DE_PIN, LOW);   // Enable receive
+}
+
+void setup() {
+  Serial.begin(115200);
+  sdm_serial.begin(2400);      // SDM120 default baud
+  
+  pinMode(DE_PIN, OUTPUT);
+  sdm_node.begin(SDM120_ADDR, sdm_serial);
+  sdm_node.preTransmission(preTransmission);
+  sdm_node.postTransmission(postTransmission);
+}
+
+void loop() {
+  // Read voltage (0x0000, 2 registers = 1 float)
+  uint8_t result = sdm_node.readInputRegisters(0x0000, 2);
+  
+  if (result == sdm_node.ku8MBSuccess) {
+    // Combine two 16-bit registers into 32-bit float
+    uint32_t voltage_raw = (sdm_node.getResponseBuffer(0) << 16) | 
+                           sdm_node.getResponseBuffer(1);
+    float voltage_V = *(float*)&voltage_raw;
+    
+    Serial.print("Voltage: ");
+    Serial.print(voltage_V, 1);
+    Serial.println(" V");
+  }
+  
+  // Read current (0x0006, 2 registers = 1 float)
+  result = sdm_node.readInputRegisters(0x0006, 2);
+  
+  if (result == sdm_node.ku8MBSuccess) {
+    uint32_t current_raw = (sdm_node.getResponseBuffer(0) << 16) | 
+                           sdm_node.getResponseBuffer(1);
+    float current_A = *(float*)&current_raw;
+    
+    Serial.print("Current: ");
+    Serial.print(current_A, 2);
+    Serial.println(" A");
+  }
+  
+  delay(1000);  // Read every second
 }
 ```
 

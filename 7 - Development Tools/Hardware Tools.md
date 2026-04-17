@@ -325,6 +325,77 @@ For edge jitter measurement: use timing resolution ≥ 100× faster than
   jitter magnitude. 5 ns jitter → use ≥ 500 MSa/s
 ```
 
+#### PulseView: Open-Source Logic Analyzer Software
+
+PulseView is a cross-platform (Windows, Linux, macOS), open-source logic analyzer GUI that supports cheap 8-channel USB FPGA analyzers via the libsigrok library.
+
+**Hardware Requirements:**
+
+- **USB Logic Analyzer:** FPGA-based, 8 channels, typically ~$30 (e.g., Saleae Logic clones)
+- **Firmware:** fx2LAFw (Cypress FX2 firmware for USB analyzers)
+- **Maximum sampling rate:** 24 MHz (at 8 channels)
+- **Memory:** Typically 256 KB on-device (captures ~10 ms @ 24 MHz)
+
+**Supported Protocol Decoders:**
+
+PulseView includes built-in decoders for:
+- **UART:** Baud rate auto-detection, parity checking
+- **I2C:** Address/R-W bit extraction, ACK/NACK detection
+- **SPI:** Mode (CPOL/CPHA) handling, byte-level view
+- **CAN:** Frame ID, DLC, data payload parsing
+- **Modbus:** RTU frame detection, function code identification
+
+**Setup Instructions:**
+
+**Windows:**
+1. Install PulseView (binary download from sigrok.org)
+2. Plug in USB analyzer
+3. Use **Zadig** tool to assign WinUSB driver to the analyzer
+   - Download Zadig from zadig.akeo.ie
+   - Select USB analyzer → Replace FTDI driver with WinUSB
+4. Launch PulseView → Device → Scan for devices
+5. Select analyzer and begin capture
+
+**Linux:**
+1. Install PulseView and sigrok library:
+   ```bash
+   sudo apt install pulseview sigrok
+   ```
+2. Configure udev rules for USB access (avoid needing sudo):
+   ```bash
+   sudo cp /usr/share/doc/sigrok/contrib/60-libsigrok.rules /etc/udev/rules.d/
+   sudo udevadm control --reload
+   ```
+3. Replug analyzer and launch PulseView
+
+**Practical Configuration Tips:**
+
+- **Pre-trigger ratio (0–5%):** Capture 95% post-trigger data to see event context after trigger fires
+- **Sampling rate selection:** Choose ≥ 5× signal bandwidth
+  - UART @ 115.2 kbps: use ≥ 1 MSa/s
+  - SPI @ 1 MHz: use ≥ 5 MSa/s
+  - I2C @ 400 kHz: use ≥ 2 MSa/s
+- **Protocol decode:** Enable decoder, select data signals (CLK, MOSI, MISO, CS for SPI), decoder automatically parses and annotates frames
+- **Zoom/pan:** Mouse wheel zooms time-axis; drag horizontally to pan
+
+**Example Capture: I2C with PulseView Decoder**
+
+```
+Sampling rate: 1 MSa/s
+Duration: 100 ms
+Decoded view:
+  
+[00 ms] START condition (SDA↓ while SCL high)
+[10 µs] Address byte: 0x68 (MPU6050)
+[20 µs] R/W: Write (0)
+[30 µs] ACK from slave
+[50 µs] Data byte: 0x3B (ACCEL_XOUT_H register)
+[70 µs] ACK from slave
+[90 µs] STOP condition (SDA↑ while SCL high)
+
+Total transaction: ~100 µs
+```
+
 ---
 
 ### **Multimeter**: Voltage, Current & True RMS Measurement

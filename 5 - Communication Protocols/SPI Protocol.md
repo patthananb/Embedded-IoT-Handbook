@@ -131,35 +131,10 @@ $$\text{Effective} = 10 \text{ Mbps} \times \frac{8}{8 + 10} = 10 \times 0.44 = 
 
 **Independent CS Lines**: Each slave has its own dedicated CS line from the master. Only the selected slave responds to data on MOSI/MISO.
 
-```
-Master:
-┌───────┐
-│ MOSI  ├──────────┬──────────┬──────────┐
-│ MISO  ├──────────┼──────────┼──────────┤
-│ SCK   ├──────────┼──────────┼──────────┤
-│ CS0   ├──────────┤          │          │
-│ CS1   ├──────────────────────┤          │
-│ CS2   ├──────────────────────────────────┤
-└───────┘          │          │          │
-                  ┌─┴──┐     ┌─┴──┐     ┌─┴──┐
-                  │SPI │     │SPI │     │SPI │
-               Slave 0   Slave 1   Slave 2
-```
+![[spi-multi.png|520]]
+*SPI star topology with three slaves, each with independent CS lines. (Image: Wikimedia Commons)*
 
-**Daisy-Chain Mode**: Slaves are connected in series, with MISO of one slave connected to MOSI of the next. Data shifts through the chain; only the final slave's MISO connects back to the master. This reduces wiring at the cost of latency (N bytes per N slaves).
-
-```
-Master:
-MOSI  ─────────┬─────────┬─────────┐
-SCK   ─────────┼─────────┼─────────┤
-CS    ─────────┴─────────┴─────────┤
-              │         │         │
-            ┌─┴──┐   ┌──┴─┐   ┌──┴─┐
-            │ 1  ├───┤ 2  ├───┤ 3  │
-            └──┬─┘   └──┬─┘   └────┤
-MISO  ◄────────┘       │          │
-              (only Slave 3's MISO drives MISO line)
-```
+**Daisy-Chain Mode**: Slaves are connected in series, with MISO of one slave connected to MOSI of the next. Data shifts through the chain; only the final slave's MISO connects back to the master. This reduces wiring at the cost of latency (N bytes per N slaves). In daisy-chain mode, the master sends N bytes to shift data through all N slaves in sequence—the first byte transmitted contains data from the last slave in the chain due to pipeline delay.
 
 ### 5.5.5 Signal Integrity at High Speed
 

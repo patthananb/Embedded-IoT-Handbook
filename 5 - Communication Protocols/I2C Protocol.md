@@ -18,6 +18,9 @@ created: 2026-04-14
 
 I²C (Inter-Integrated Circuit), also known as TWI (Two-Wire Interface), is a synchronous, multi-master, multi-slave bus protocol using only two bidirectional open-drain lines: Serial Data (SDA) and Serial Clock (SCL). Both lines are pulled HIGH by resistors and driven LOW by active devices, implementing **wired-AND logic**. This architecture enables multiple masters and slaves to coexist on the same bus without dedicated chip-select lines.
 
+![[i2c-bus.png|520]]
+*Canonical I²C multi-drop topology — one master, multiple slaves, two pull-ups to Vcc. (Image: Wikimedia Commons)*
+
 **Open-Drain Operation**: Each device (master or slave) can only actively drive a line LOW (by sinking current to ground through its output transistor); it cannot actively drive HIGH. When a device releases the line, the pull-up resistor brings it back to VCC. This creates the fundamental property: if ANY device pulls a line LOW, the line remains LOW until ALL devices release it.
 
 The wired-AND logic ensures that a dominant LOW overrides a recessive HIGH, similar to CAN bus arbitration. This allows for:
@@ -123,7 +126,7 @@ I²C communication follows a defined sequence:
 
 **STOP Condition**: Master pulls SDA LOW, then releases SCL (which rises via pull-up), then releases SDA (which rises via pull-up).
 
-**ASCII Timing Diagram - Write Transaction (Master writes 0xA5 to slave at 0x50)**:
+**Timing Diagram - Write Transaction (Master writes 0xA5 to slave at 0x50)**:
 
 ```
         |<---- t_SU_STA ---->|
@@ -160,6 +163,8 @@ SDA:    └─────────────────┐
 SCL:             ┌────────┘
                  └─────────────┐
 ```
+
+Each bit on SDA is valid only while SCL is HIGH; SDA transitions are only permitted while SCL is LOW (except for the intentional START/STOP transitions, which are defined as violations of this rule). The bit period is $T_{bit} = t_{LOW} + t_{HIGH}$.
 
 ### 5.4.6 Clock Stretching
 
@@ -299,6 +304,133 @@ void unlock_i2c_bus() {
 **Level Shifting (3.3V to 5V)**: If mixing 3.3V and 5V devices, a level shifter is required. Resistive dividers on the 5V side (e.g., 10kΩ to 5V, 10kΩ to GND) reduce 5V logic to ~2.5V, within the 3.3V threshold. For bidirectional signals, a dedicated level shifter IC (e.g., TXB0108) is safer.
 
 **Address Collision**: Always verify slave addresses to avoid conflicts. The default address for many sensors (0x68 for MPU6050) conflicts with other devices; use address pins to select alternate addresses if multiple identical sensors are present.
+
+---
+
+### 5.4.11 AHT2x Temperature/Humidity Sensor — Practical I2C Example
+
+The AHT20/AHT21 are low-cost I2C temperature and humidity sensors with integrated 20-bit ADCs and CRC8 checksum validation, making them ideal for environmental monitoring applications.
+
+**Device Specifications:**
+
+- **I2C Address:** 0x38 (or 0x39 via ADDR pin)
+- **Supply voltage:** 2.4–5.5V
+- **Measurement range (T):** -40°C to +85°C, accuracy ±0.3°C
+- **Measurement range (RH):** 0–100%, accuracy ±2% RH
+- **Output:** 20-bit raw values for both temperature and humidity
+- **Conversion time:** 80 ms after measurement trigger
+- **Data format:** 7 bytes (status byte + 3 bytes RH + 3 bytes T + CRC8)
+
+**Conversion Formulas:**
+
+From the 20-bit raw ADC values ($S_{RH}$ and $S_T$), temperature and relative humidity are computed as:
+
+$$RH [\%] = \frac{S_{RH}}{2^{20}} \times 100$$
+
+$$T [°C] = \frac{S_T}{2^{20}} \times 200 - 50$$
+
+**Example Calculation:**
+
+For $S_{RH} = 655360$ (approximately midscale) and $S_T = 819200$:
+
+$$RH = \frac{655360}{1048576} \times 100 = 62.5\%$$
+
+$$T = \frac{819200}{1048576} \times 200 - 50 = 156.25 - 50 = 106.25°C$$
+
+(Note: The second value is out of device operating range, used for illustration.)
+
+**Protocol Sequence:**
+
+1. Write trigger byte (0xAC 0x33 0x00) to initiate measurement
+2. Wait ≥80 ms for conversion
+3. Read 7 bytes: status (1) + humidity (3) + temperature (3) + CRC8 (1)
+4. Extract 20-bit RH from bytes 1-3 (bits 19-0)
+5. Extract 20-bit T from bytes 3-6 (bits 19-0), skipping status bits
+
+**ArduinoCore Raw I2C Read Example:**
+
+```cpp
+#include <Wire.h>
+
+#define AHT20_ADDR 0x38
+
+void readAHT20(float &temperature, float &humidity) {
+  // Step 1: Trigger measurement
+  Wire.beginTransmission(AHT20_ADDR);
+  Wire.write(0xAC);  // Command: trigger measurement
+  Wire.write(0x33);  // Parameter 1 (mode)
+  Wire.write(0x00);  // Parameter 2 (mode)
+  Wire.endTransmission();
+  
+  // Step 2: Wait for conversion
+  delay(80);  // 80 ms minimum
+  
+  // Step 3: Read 7 bytes
+  Wire.requestFrom(AHT20_ADDR, 7);
+  
+  uint8_t data[7];
+  for (int i = 0; i < 7; i++) {
+    if (Wire.available()) {
+      data[i] = Wire.read();
+    }
+  }
+  
+  // Step 4: Extract 20-bit RH (bytes 1-3)
+  // Humidity occupies bits [19:0] across bytes 1-2 (partial), byte 2 (full), byte 3 (partial)
+  uint32_t rh_raw = ((uint32_t)data[1] << 12) | ((uint32_t)data[2] << 4) | (data[3] >> 4);
+  humidity = (rh_raw / 1048576.0) * 100.0;
+  
+  // Step 5: Extract 20-bit T (bytes 3-6)
+  // Temperature occupies bits [19:0] across byte 3 (partial), bytes 4-5 (full), byte 6 (partial)
+  uint32_t t_raw = (((uint32_t)data[3] & 0x0F) << 16) | ((uint32_t)data[4] << 8) | data[5];
+  temperature = (t_raw / 1048576.0) * 200.0 - 50.0;
+  
+  // Step 6: Validate CRC8 (optional)
+  uint8_t crc_received = data[6];
+  uint8_t crc_computed = computeCRC8(data, 6);
+  if (crc_received != crc_computed) {
+    Serial.println("AHT20 CRC error!");
+  }
+}
+
+uint8_t computeCRC8(uint8_t *data, uint8_t len) {
+  uint8_t crc = 0xFF;
+  for (int i = 0; i < len; i++) {
+    crc ^= data[i];
+    for (int j = 0; j < 8; j++) {
+      if (crc & 0x80) {
+        crc = (crc << 1) ^ 0x31;  // Polynomial 0x31 (CRC-8)
+      } else {
+        crc <<= 1;
+      }
+    }
+  }
+  return crc;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.setClock(100000);  // Standard I2C mode
+}
+
+void loop() {
+  float temp, humidity;
+  readAHT20(temp, humidity);
+  
+  Serial.print("Temperature: ");
+  Serial.print(temp, 1);
+  Serial.print(" C, Humidity: ");
+  Serial.print(humidity, 1);
+  Serial.println(" %");
+  
+  delay(2000);  // Read every 2 seconds
+}
+```
+
+**CRC-8 Polynomial (AHT20):**
+
+The AHT20 uses CRC-8 with polynomial $G(x) = x^8 + x^5 + x^4 + 1$ (0x31). The computation shifts and XORs as shown in the `computeCRC8()` function above.
 
 ---
 

@@ -39,6 +39,7 @@ created: 2026-04-14
 | [[Wireless Protocols\|Wi-Fi]]   | 50–100 m        | Up to 600 Mbps | High-bandwidth IoT   |
 | [[Wireless Protocols\|Zigbee]]  | 10–100 m (mesh) | 250 kbps       | Home automation      |
 | [[Wireless Protocols\|LoRaWAN]] | 2–20 km         | 0.3–50 kbps    | Remote sensors, agri |
+| [[Wireless Protocols\|ESP-NOW]] | ~200 m          | 1 Mbps         | P2P sensor clusters  |
 |                                 |                 |                |                      |
 
 ## Application Layer (IoT)
@@ -46,6 +47,7 @@ created: 2026-04-14
 - [[IoT Application Protocols|MQTT]] — Pub/sub over TCP, QoS 0/1/2
 - [[IoT Application Protocols|CoAP]] — REST over UDP for constrained devices
 - [[IoT Application Protocols|HTTP/HTTPS]] — Standard REST APIs with TLS
+- [[Wireless Protocols|Zigbee2MQTT]] — Open-source Zigbee-to-MQTT bridge (2000+ devices)
 
 ## Conceptual Overview
 

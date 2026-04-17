@@ -376,14 +376,165 @@ The real FFT (RFFT) is used when the input signal is real-valued (as with motor 
 
 ---
 
-**End of Technical Reference Document**
+### FFT on ESP32 with ESP-DSP Library
 
----
+The ESP-DSP library, included with ESP-IDF, provides optimized DSP routines for ESP32 including radix-2 and radix-4 FFT implementations. The library is available in ArduinoCore via direct inclusion of ESP-IDF headers.
 
-agentId: a55718f8934b0f3d7 (use SendMessage with to: 'a55718f8934b0f3d7' to continue this agent)
-<usage>total_tokens: 89184
-tool_uses: 0
-duration_ms: 202294</usage>
+**Library Features:**
+
+- **Radix-2 and Radix-4 FFT:** Maximum 4096-point transforms
+- **Input format:** Interleaved complex (Re₀, Im₀, Re₁, Im₁, ...) in float32
+- **Fixed-point support:** Q1.15 and Q1.31 for lower memory footprint
+- **Window functions:** Hann, Blackman, Kaiser for spectral leakage reduction
+- **Optimization:** DSP accelerators on ESP32-S3; SIMD on dual-core
+
+**Initialization and Setup:**
+
+Before computing FFT, initialize the radix-2 FFT engine:
+
+```cpp
+#include "esp_dsp.h"
+
+#define N 512  // FFT size (power of 2)
+
+dsps_fft2r_init_fc32(NULL, N);  // Initialize for float32, complex
+```
+
+**Windowing to Reduce Spectral Leakage:**
+
+Apply Hann window to the input signal before FFT to reduce spectral leakage (smearing of energy across bins):
+
+$$w[n] = 0.5 \left(1 - \cos\left(\frac{2\pi n}{N-1}\right)\right), \quad n = 0, 1, \ldots, N-1$$
+
+```cpp
+float window[N];
+dsps_wind_hann_f32(window, N);  // Generate Hann window
+
+// Apply window to input signal
+for (int i = 0; i < N; i++) {
+  y_cf[2*i] *= window[i];      // Real part
+  y_cf[2*i+1] *= window[i];    // Imaginary part (initially 0 for real input)
+}
+```
+
+**FFT Computation:**
+
+The FFT routine expects interleaved complex format and performs in-place computation. After FFT, bit-reversal is required to order the output:
+
+```cpp
+// Compute FFT (in-place)
+dsps_fft2r_fc32(y_cf, N);
+
+// Bit-reversal permutation
+dsps_bit_rev_fc32(y_cf, N);
+```
+
+**Magnitude Calculation (dB):**
+
+Convert complex output to magnitude in dB:
+
+$$\text{Magnitude}[k] = 10 \log_{10}\left(\frac{\text{Re}[k]^2 + \text{Im}[k]^2}{N}\right) \quad \text{(dB)}$$
+
+**Frequency Resolution:**
+
+$$\Delta f = \frac{f_s}{N}$$
+
+where $f_s$ is the sampling frequency. For 8 kHz sampling and N=512 points:
+
+$$\Delta f = \frac{8000}{512} = 15.6 \text{ Hz per bin}$$
+
+**Full ArduinoCore Example — FFT and Magnitude Computation:**
+
+```cpp
+#include "esp_dsp.h"
+#include <math.h>
+
+#define N 512
+#define SAMPLE_RATE 8000  // 8 kHz sampling
+
+float y_cf[2 * N];   // Interleaved [Re0, Im0, Re1, Im1, ...]
+float mag_db[N/2];   // Output magnitude spectrum (only N/2 useful for real signals)
+float window[N];
+
+void setup() {
+  Serial.begin(115200);
+  
+  // Initialize FFT engine
+  dsps_fft2r_init_fc32(NULL, N);
+  
+  // Generate Hann window
+  dsps_wind_hann_f32(window, N);
+  
+  Serial.println("FFT engine initialized");
+}
+
+void loop() {
+  // Acquire N samples from ADC (example: simplified)
+  for (int i = 0; i < N; i++) {
+    float sample = (float)analogRead(A0);  // Read 12-bit ADC (0-4095)
+    sample = (sample - 2048.0) / 2048.0;   // Center and normalize to [-1, +1]
+    
+    // Store as real part (imaginary part = 0 initially)
+    y_cf[2*i]     = sample * window[i];    // Apply window
+    y_cf[2*i + 1] = 0.0;
+  }
+  
+  // Compute FFT
+  dsps_fft2r_fc32(y_cf, N);
+  
+  // Bit-reversal permutation
+  dsps_bit_rev_fc32(y_cf, N);
+  
+  // Compute magnitude spectrum (dB)
+  for (int k = 0; k < N/2; k++) {
+    float re = y_cf[2*k];
+    float im = y_cf[2*k + 1];
+    
+    float power = (re*re + im*im) / (N*N);  // Normalize by N²
+    mag_db[k] = 10.0 * log10f(power + 1e-10);  // Add epsilon to avoid log(0)
+  }
+  
+  // Find peak frequency
+  int peak_bin = 0;
+  float peak_magnitude = mag_db[0];
+  
+  for (int k = 1; k < N/2; k++) {
+    if (mag_db[k] > peak_magnitude) {
+      peak_magnitude = mag_db[k];
+      peak_bin = k;
+    }
+  }
+  
+  float peak_frequency = (float)peak_bin * SAMPLE_RATE / N;
+  
+  Serial.print("Peak frequency: ");
+  Serial.print(peak_frequency, 1);
+  Serial.print(" Hz, Magnitude: ");
+  Serial.print(peak_magnitude, 1);
+  Serial.println(" dB");
+  
+  delay(500);  // Process every 500 ms
+}
+```
+
+**ASCII Spectrum Display (Debug):**
+
+For rapid prototyping, use `dsps_view()` for console-based spectrum visualization (requires configuring ESP-DSP for debug output):
+
+```cpp
+// Simple ASCII bar chart of spectrum
+void print_spectrum() {
+  for (int k = 0; k < N/4; k++) {  // Display first quarter of spectrum
+    int bars = (int)((mag_db[k] + 80.0) / 4.0);  // Scale -80 to 0 dB → 0-20 bars
+    bars = (bars < 0) ? 0 : (bars > 20) ? 20 : bars;
+    
+    Serial.print(k * (SAMPLE_RATE / N), 0);
+    Serial.print(" Hz: ");
+    for (int i = 0; i < bars; i++) Serial.print("█");
+    Serial.println();
+  }
+}
+```
 
 ---
 

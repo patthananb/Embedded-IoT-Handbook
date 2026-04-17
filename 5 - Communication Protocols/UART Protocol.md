@@ -81,32 +81,10 @@ $$T_{frame} = (1_{START} + N_{DATA} + P_{PARITY} + N_{STOP}) \times T_{bit}$$
 For 8 data bits, no parity, 1 stop bit:
 $$T_{frame} = (1 + 8 + 0 + 1) \times 8.68 \text{ µs} = 86.8 \text{ µs}$$
 
-**ASCII Timing Diagram** (8 data bits, no parity, 1 stop bit at 115200 baud):
+![[uart-frame.png|520]]
+*UART frame structure with START bit, 8 data bits (LSB first), optional parity, and STOP bits. (Image: Wikimedia Commons)*
 
-```
-Voltage:
-3.3V  ├──────────────┐
-      │              │
-      │              │
-0V    └──────────────┘
-   Idle  START  D0-D7  STOP   (Idle)
-
-      ├─ T_bit ─┤  (8.68 µs)
-
-Bit:     Start   0  1  2  3  4  5  6  7   Stop
-         └───┘┌──┐┌─ ... ─┐┌──┐
-Timing:  ╲___/╲  ╱╲       ╱╲  ╱
-         │<1>│<2>│<3  ... >│<9>│<10>
-         
-All bits sampled at bit center (≈ 0.5 × T_bit from start of bit)
-with 16× oversampling, actual sample point is tick 8 of the oversampling clock
-```
-
-If transmitting 0xA5 (binary 10100101, LSB first → 10100101):
-```
-Frame: [IDLE] [START=0] [1] [0] [1] [0] [0] [1] [0] [1] [STOP=1]
-        └─HIGH─┴─0──┴─1──┴─0──┴─1──┴─0──┴─0──┴─1──┴─0──┴─1──┴─HIGH─
-```
+When transmitting 0xA5 (binary 10100101, LSB first), the frame appears as: IDLE → START (0) → D0 (1) → D1 (0) → D2 (1) → D3 (0) → D4 (0) → D5 (1) → D6 (0) → D7 (1) → STOP (1) → IDLE. All bits are sampled at the bit center with 16× oversampling; the actual sample point is tick 8 of the oversampling clock.
 
 ### 5.6.4 Parity Bit
 

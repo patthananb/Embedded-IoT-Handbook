@@ -22,44 +22,16 @@ Lightweight publish-subscribe over TCP/IP.
 
 **Pub-Sub Model:**
 
-```
-Publishers -> [MQTT Broker] <- Subscribers
-             (Topic Tree)
-```
-
-**Topic Hierarchy:**
-
-`building/floor1/room101/temperature`
-
-Wildcards:
-- **+**: Single level -> `a/+/c` matches `a/x/c`
-- **#**: Multi-level -> `a/#` matches `a/b/c/d` (must be at end)
+![[mqtt-pubsub.png|520]]
+*MQTT publish-subscribe architecture: Publishers send to a central broker organized by hierarchical topics; subscribers register interest in topics (with single-level + or multi-level # wildcards) and receive all published messages matching their subscriptions. (Image: Wikimedia Commons)*
 
 **Quality of Service:**
 
-**QoS 0 (At Most Once):**
-```
-PUBLISH (message)
-├─ No ACK
-├─ May lose
-└─ Fire-and-forget
-```
+**QoS 0 (At Most Once)**: Publisher sends PUBLISH with no ACK expected. Fire-and-forget; message may be lost.
 
-**QoS 1 (At Least Once):**
-```
-PUBLISH (packet_id) -> PUBACK (packet_id)
-├─ Retransmit every 60s until ACK
-├─ Guaranteed delivery
-└─ May receive duplicates
-```
+**QoS 1 (At Least Once)**: Publisher sends PUBLISH with packet_id; broker acknowledges with PUBACK. Sender retransmits every 60 s until ACK received. Guarantees delivery but may deliver duplicates.
 
-**QoS 2 (Exactly Once):**
-```
-PUBLISH (id) -> PUBREC (id) -> PUBREL (id) -> PUBCOMP (id)
-├─ 4-message handshake
-├─ Guaranteed exactly-once
-└─ Highest overhead
-```
+**QoS 2 (Exactly Once)**: Publisher sends PUBLISH; broker acknowledges with PUBREC; publisher sends PUBREL; broker acknowledges with PUBCOMP. Four-message handshake guarantees exactly-once delivery with highest overhead.
 
 **Retained Messages:**
 

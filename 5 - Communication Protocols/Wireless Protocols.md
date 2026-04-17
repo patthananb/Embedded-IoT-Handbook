@@ -23,14 +23,7 @@ Low-power short-range with GAP (link layer) and GATT (data layer).
 
 **GAP States:**
 
-```
-Advertiser -> [CON packet] -> Initiator/Scanner
-             (periodic: 20-10240 ms)
-             |
-             v
-          Connected State
-          (established link)
-```
+The advertiser broadcasts CON (connectable undirected) packets periodically (20–10240 ms interval). An initiator or scanner receives these packets and may initiate a connection request. Upon successful connection handshake, the two devices transition to Connected State, establishing a link with negotiated connection parameters.
 
 **Connection Parameters:**
 
@@ -40,13 +33,7 @@ Effective data rate: $f_{data} = \frac{\text{payload bytes}}{T_{conn}(1 + N_{lat
 
 **GATT Hierarchy:**
 
-```
-Service (UUID 16/128-bit)
-├─ Characteristic (Value + Properties)
-│  ├─ CCCD (Client Characteristic Config)
-│  └─ Descriptors
-└─ ...
-```
+A Service (identified by 16-bit or 128-bit UUID) contains one or more Characteristics. Each Characteristic has a value, properties (read, write, notify, indicate), and optional descriptors including the Client Characteristic Configuration Descriptor (CCCD) for enabling notifications or indications.
 
 **MTU Negotiation:**
 
@@ -81,34 +68,9 @@ Hop period: 625 µs
 
 **Advertising Packet Structure (31 bytes max):**
 
-```
-    +─────────┬──────────────┬──────────────┬──────────────+
-    | Preamble | Access Code  | PDU Header   | Payload      |
-    | 1 byte   | 4 bytes      | 2 bytes      | 0-31 bytes   |
-    +─────────┴──────────────┴──────────────┴──────────────+
-    
-Advertising Data Format:
-    +───────┬──────────┬─────────────────────────+
-    | Length| AD Type  | AD Data (value)         |
-    | 1b    | 1b       | variable (Length-1)     |
-    +───────┴──────────┴─────────────────────────+
-```
+Each BLE advertising packet contains: Preamble (1 byte) | Access Code (4 bytes) | PDU Header (2 bytes) | Payload (0–31 bytes). The payload is structured as AD (Advertising Data) structures: [Length (1 byte)] [Type (1 byte)] [Data (variable)]. Common AD Types include: 0x01 = Flags; 0x02/0x03 = Incomplete/Complete 16-bit Service UUIDs; 0x06/0x07 = Incomplete/Complete 128-bit Service UUIDs; 0x08/0x09 = Shortened/Complete Local Name; 0x0A = TX Power; 0xFF = Manufacturer Specific Data.
 
-**AD Type Examples:**
-- 0x01: Flags (LE Limited/General Discoverable, BR/EDR capability)
-- 0x02/0x03: Incomplete/Complete List of 16-bit Service UUIDs
-- 0x04/0x05: Incomplete/Complete List of 32-bit Service UUIDs
-- 0x06/0x07: Incomplete/Complete List of 128-bit Service UUIDs
-- 0x08/0x09: Shortened/Complete Local Name
-- 0x0A: TX Power Level
-- 0xFF: Manufacturer Specific Data
-
-**Example Advertising Payload (Beacon):**
-```
-02 01 06          → Flags: LE General Discoverable, BR/EDR not supported
-03 03 AA FE       → Complete 16-bit UUID: 0xFEAA (Eddystone)
-1A FF 4C 00 02 15 → Manufacturer (Apple iBeacon): UUID (128-bit) + Major + Minor + RSSI
-```
+Example beacon (iBeacon): 02 01 06 (Flags: LE General Discoverable, BR/EDR not supported) | 03 03 AA FE (UUID 0xFEAA Eddystone) | 1A FF 4C 00 02 15 (Manufacturer Apple iBeacon: 128-bit UUID + Major + Minor + RSSI).
 
 **Connection Parameter Negotiation Formula:**
 
@@ -330,22 +292,7 @@ Frequency bands: 2.4 GHz (channels 1-14), 5 GHz (UNII bands)
 
 **CSMA/CA Medium Access:**
 
-```
-Sense channel -> Free? -> Backoff in [0, CW-1]
-    |             |        |
-   Defer       No  Decrement for idle slots
-    |                      |
-   Wait                 Transmit when counter = 0
-   DIFS                     |
-                        Wait ACK
-                        ├─ Success: CW = CWmin
-                        └─ Timeout: CW = 2*CW + 1
-```
-
-Contention Window:
-- Min: $CW_{min} = 31$ (802.11b) or 15 (g/n)
-- Evolution: $CW = 2 \times CW + 1$ (max 1023)
-- Reset after success
+Before transmitting, a station senses the channel. If busy, it waits for DIFS (Distributed Interframe Space) and then defers. Once idle, the station picks a random backoff counter in the range [0, CW−1] and decrements it for each idle slot. When the counter reaches zero, the station transmits. Upon successful ACK, the contention window resets to CWmin (31 for 802.11b, 15 for 802.11g/n). On collision/timeout, the window doubles: CW = 2×CW + 1 (max 1023), implementing exponential backoff.
 
 **Link Budget:**
 
@@ -394,19 +341,8 @@ Sensitivity: -82 to -89 dBm
 - Individualized Data Encryption (OWE): Encryption on open networks
 
 **Authentication Sequence (WPA2):**
-```
-1. Client scans for SSID (broadcast or known)
-2. Client sends Probe Request
-3. AP sends Probe Response (includes security info)
-4. Client sends Association Request
-5. AP sends Association Response
-6. 4-Way Handshake:
-   a. AP → Client: Nonce (ANonce) + GTK
-   b. Client → AP: Client Nonce (SNonce) + MIC
-   c. AP → Client: GTK + Group Key handshake
-   d. Client → AP: Acknowledge GTK
-7. Pairwise Master Key (PMK) established
-```
+
+(1) Client scans for SSID and sends Probe Request. (2) AP responds with Probe Response including security capabilities. (3) Client sends Association Request. (4) AP sends Association Response. (5–6) 4-Way Handshake: (5a) AP transmits Nonce (ANonce) and Group Temporal Key (GTK); (5b) Client transmits its Nonce (SNonce) and Message Integrity Code (MIC); (5c) AP transmits GTK and Group Key handshake message; (5d) Client acknowledges GTK. (7) Pairwise Master Key (PMK) is established, and the link is encrypted.
 
 **Roaming and Handoff:**
 
@@ -667,18 +603,11 @@ Min CCA: 128 µs
 
 **Network Topologies:**
 
-```
-Star:        Tree:           Mesh:
-  C            C              Node
-  |           /|\            /|\\\
-S S S       R R R          N-N-N-N
-          / | \             \\|//
-        ED ED ED            all connected
-```
+**Star**: All devices connect to a central coordinator. Centralized but range-limited.
 
-- **Star**: Range-limited, centralized
-- **Tree**: Spanning tree routing
-- **Mesh**: Full peer-to-peer, max resilience
+**Tree**: A coordinator is the root; routers form a spanning tree hierarchy with end devices (ED) attached at leaf nodes. Supports multi-hop with depth up to 15 levels.
+
+**Mesh**: All nodes (N) can relay for each other, forming a fully connected peer-to-peer network. Provides maximum resilience and self-healing but higher overhead.
 
 **Addressing:**
 
@@ -689,11 +618,7 @@ S S S       R R R          N-N-N-N
 
 **AODV Routing:**
 
-```
-RREQ phase: Source broadcasts -> relay -> destination
-RREP phase: Destination unicasts back -> record route
-Data: Use recorded next-hop
-```
+Ad Hoc On-Demand Distance Vector (AODV) operates in two phases: (1) RREQ phase: Source broadcasts a Route Request; intermediate nodes relay it until it reaches the destination. (2) RREP phase: Destination unicasts a Route Reply back along the reverse path, recording the next-hop. Data frames then use the recorded route to reach the destination.
 
 **Channel Selection (2.4 GHz):**
 
@@ -750,16 +675,7 @@ Sensitivity: -130 dBm (SF12, BW=125kHz)
 
 **Data Rate vs. Range:**
 
-```
-SF7:  5.47 kbps,  ~8 km
-SF8:  2.44 kbps,  ~12 km
-SF9:  1.22 kbps,  ~14 km
-SF10: 610 bps,    ~16 km
-SF11: 305 bps,    ~18 km
-SF12: 153 bps,    ~20 km (max)
-```
-
-Doubling SF increases range 2.5x but halves data rate
+Spreading Factor determines range-data rate trade-off: SF7 = 5.47 kbps, ~8 km; SF8 = 2.44 kbps, ~12 km; SF9 = 1.22 kbps, ~14 km; SF10 = 610 bps, ~16 km; SF11 = 305 bps, ~18 km; SF12 = 153 bps, ~20 km (max). Doubling SF increases range approximately 2.5× but halves the data rate.
 
 **Classes:**
 
@@ -776,22 +692,7 @@ Regional limits:
 
 **Adaptive Data Rate (ADR) Algorithm:**
 
-ADR adjusts SF and TX power to optimize range and battery life:
-
-```
-Algorithm:
-  if (uplink_success_count > threshold):
-    SF--  (increase data rate)
-  else if (uplink_fail_count > threshold):
-    SF++  (increase range/reliability)
-    
-  TX_power adjusted based on:
-    - Link margin = RX_power - RX_sensitivity
-    - Target: 10 dB margin
-```
-
-ADR calculation (simplified):
-$$\text{ADR\_index} = \frac{\text{SNR} + \text{Link\_Margin}}{3 \text{ dB/step}}$$
+ADR adjusts SF and TX power to optimize range and battery life. If uplink success rate exceeds a threshold, SF decreases (increasing data rate and reducing time-on-air). If uplink failures exceed a threshold, SF increases (improving range and reliability). TX power is adjusted based on link margin = RX power − RX sensitivity, targeting a 10 dB margin. ADR index calculation: $$\text{ADR\_index} = \frac{\text{SNR} + \text{Link\_Margin}}{3 \text{ dB/step}}$$
 
 **Frequency Plans:**
 
@@ -984,6 +885,160 @@ float getDutyCyclePercent(unsigned long txDuration, unsigned long totalTime) {
   return (txDuration * 100.0) / totalTime;
 }
 ```
+
+---
+
+### ESP-NOW (Espressif Peer-to-Peer)
+
+ESP-NOW is an infrastructure-less peer-to-peer wireless protocol by Espressif, operating on 2.4 GHz using IEEE 802.11 Vendor-Specific Action Frames (OUI `18:FE:34`). It requires **no Wi-Fi router or access point** — devices communicate directly, making it ideal for low-latency sensor networks and remote controls.
+
+**Key Specifications:**
+
+| Parameter | Value |
+|-----------|-------|
+| Frequency | 2.4 GHz (same as Wi-Fi) |
+| Range | ~200 m (line of sight) |
+| Payload | 250 bytes (v1.0), 1490 bytes (v2.0) |
+| Latency | < 5 ms (typical) |
+| Encryption | AES-128 (unicast only) |
+| Unencrypted peers | 20 max |
+| Encrypted peers | 6 max |
+
+**Fundamental theory**: ESP-NOW transmits raw 802.11 action frames without association or handshake. The sender addresses the receiver by its 6-byte MAC address. Since there is no TCP/IP stack overhead, the energy cost per packet is far lower than MQTT-over-Wi-Fi:
+
+$$E_{packet} \approx P_{tx} \times t_{frame} \quad \text{where } t_{frame} \approx 1\text{–}2 \text{ ms}$$
+
+Compare with MQTT/TCP/Wi-Fi at ~5–10 ms total per publish.
+
+**ArduinoCore Example — ESP32 Sender:**
+
+```cpp
+#include <esp_now.h>
+#include <WiFi.h>
+
+// Receiver MAC address
+uint8_t peerAddr[] = {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
+
+typedef struct {
+  float temperature;
+  float humidity;
+  uint32_t timestamp;
+} SensorData_t;
+
+esp_now_peer_info_t peerInfo;
+
+void onDataSent(const uint8_t *mac, esp_now_send_status_t status) {
+  Serial.print("Send status: ");
+  Serial.println(status == ESP_NOW_SEND_SUCCESS ? "OK" : "FAIL");
+}
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.mode(WIFI_STA);           // Station mode (no AP needed)
+  
+  if (esp_now_init() != ESP_OK) {
+    Serial.println("ESP-NOW init failed");
+    return;
+  }
+  
+  esp_now_register_send_cb(onDataSent);
+  
+  // Register peer
+  memcpy(peerInfo.peer_addr, peerAddr, 6);
+  peerInfo.channel = 0;           // Use current channel
+  peerInfo.encrypt = false;       // No encryption (set true + key for AES-128)
+  esp_now_add_peer(&peerInfo);
+}
+
+void loop() {
+  SensorData_t data;
+  data.temperature = 25.3;
+  data.humidity = 60.1;
+  data.timestamp = millis();
+  
+  esp_now_send(peerAddr, (uint8_t *)&data, sizeof(data));
+  delay(1000);
+}
+```
+
+**ArduinoCore Example — ESP32 Receiver:**
+
+```cpp
+#include <esp_now.h>
+#include <WiFi.h>
+
+typedef struct {
+  float temperature;
+  float humidity;
+  uint32_t timestamp;
+} SensorData_t;
+
+void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
+  SensorData_t received;
+  memcpy(&received, data, sizeof(received));
+  Serial.printf("T=%.1f°C H=%.1f%% t=%lu ms\n",
+    received.temperature, received.humidity, received.timestamp);
+}
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.mode(WIFI_STA);
+  
+  if (esp_now_init() != ESP_OK) return;
+  esp_now_register_recv_cb(onDataRecv);
+}
+
+void loop() {
+  // Nothing — all handled in callback
+}
+```
+
+**ESP-NOW vs MQTT/Wi-Fi decision:**
+
+| Factor | ESP-NOW | MQTT/Wi-Fi |
+|--------|---------|------------|
+| Infrastructure | None | Requires AP + broker |
+| Latency | < 5 ms | 50–200 ms |
+| Range | ~200 m | 50–100 m (through AP) |
+| Payload | 250 bytes | Unlimited (TCP stream) |
+| Power | Very low | High (full TCP/IP stack) |
+| Internet access | No | Yes |
+| Best for | Sensor clusters, remotes | Cloud connectivity, dashboards |
+
+---
+
+### Zigbee2MQTT (Zigbee-to-MQTT Gateway)
+
+Zigbee2MQTT is an open-source bridge that translates Zigbee mesh traffic into MQTT messages, enabling integration of 2000+ Zigbee end devices with any MQTT broker without vendor-specific hubs. It runs on Node.js (v18+) and requires a ZigBee USB coordinator (CC2652P, EFR32MG21, or older CC2531).
+
+**Architecture:**
+
+Zigbee End Devices ↔ **ZigBee Coordinator (USB)** ↔ **Zigbee2MQTT (Node.js)** ↔ **MQTT Broker** ↔ Home Assistant / Node-RED / custom dashboards
+
+**Configuration essentials** (`data/configuration.yaml`):
+
+```yaml
+mqtt:
+  server: 'mqtt://localhost:1883'
+serial:
+  port: /dev/ttyUSB0
+  adapter: zstack                 # zstack for CC2652P, ember for EFR32
+advanced:
+  channel: 15                     # Zigbee channel (11-25; 15/20/25 avoid Wi-Fi overlap)
+  network_key: GENERATE           # Auto-generate AES-128 key
+frontend:
+  port: 8080                      # Web UI
+```
+
+**Channel selection**: Zigbee channels 15, 20, and 25 overlap minimally with Wi-Fi channels 1, 6, and 11 respectively. Choosing these reduces cross-technology interference.
+
+**MQTT topic structure**: `zigbee2mqtt/<device_name>` publishes JSON payloads, e.g.:
+
+```json
+{"temperature": 22.5, "humidity": 60, "battery": 87, "linkquality": 120}
+```
+
+This bridges the gap between the Zigbee mesh network (low-power, 250 kbps, 10–100 m) and standard IoT application protocols ([[IoT Application Protocols|MQTT]]), enabling Zigbee sensors to appear as standard MQTT topics.
 
 ---
 

@@ -22,21 +22,8 @@ In embedded and IoT systems, "communication" spans two fundamentally different d
 
 The boundary between them maps roughly onto the OSI model:
 
-```
-┌──────────────────────────────────────────────────┐
-│  Layer 7  Application    MQTT, CoAP, HTTP        │  ← Network
-│  Layer 6  Presentation   JSON, CBOR, Protobuf    │    Communications
-│  Layer 5  Session        TLS, DTLS               │
-│  Layer 4  Transport      TCP, UDP                 │
-│  Layer 3  Network        IP (IPv4/IPv6)           │
-├──────────────────────────────────────────────────┤
-│  Layer 2  Data Link      Ethernet MAC, Wi-Fi MAC │  ← Boundary
-│  Layer 1  Physical       PHY, RF, copper, fiber  │
-├──────────────────────────────────────────────────┤
-│  (Below OSI)  Bus-level  I2C, SPI, UART, 1-Wire │  ← Hardware
-│                          CAN, RS-485, RS-232     │    Communications
-└──────────────────────────────────────────────────┘
-```
+![[osi-model.png|420]]
+*Standard 7-layer OSI model (Wikimedia Commons). In embedded/IoT, network protocols live in L3–L7 (IP, TCP/UDP, MQTT/CoAP/HTTP); Wi-Fi and Ethernet MACs occupy L1–L2; and board-level buses (I2C, SPI, UART, 1-Wire, CAN, RS-485) sit **below** L1 — they are their own standalone physical-link layers.*
 
 ---
 
@@ -175,18 +162,8 @@ Network communications add **abstraction layers** on top of the physical medium.
 
 The TCP/IP model (used in virtually all IoT) has 4 functional layers:
 
-```
-┌─────────────────────────────────────────┐
-│ Application    │ MQTT, CoAP, HTTP       │  ← Your IoT data
-├─────────────────────────────────────────┤
-│ Transport      │ TCP (reliable stream)  │  ← Delivery guarantee
-│                │ UDP (unreliable dgram) │
-├─────────────────────────────────────────┤
-│ Internet       │ IPv4 / IPv6            │  ← Global addressing
-├─────────────────────────────────────────┤
-│ Network Access │ Ethernet, Wi-Fi, PPP   │  ← Physical delivery
-└─────────────────────────────────────────┘
-```
+![[tcp-ip-stack.png|460]]
+*TCP/IP stack as seen from two communicating hosts. Application payloads are wrapped by TCP/UDP segments, then IP packets, then Ethernet/Wi-Fi frames. Each layer adds a header and is unwrapped by the matching layer on the peer. (Image: Wikimedia Commons)*
 
 Each layer adds a header, increasing overhead. For a 10-byte sensor reading published to topic `sensors/temp` over MQTT/TCP/IP/Wi-Fi:
 
@@ -225,12 +202,8 @@ This is the fundamental transport-layer decision in embedded networking:
 
 **TCP (Transmission Control Protocol)** — reliable, ordered, connection-oriented:
 
-```
-SYN →          ← SYN-ACK         → ACK         (3-way handshake)
-DATA(seq=1) →  ← ACK(ack=2)                    (reliable transfer)
-DATA(seq=2) →  ← ACK(ack=3)
-FIN →          ← FIN-ACK         → ACK         (teardown)
-```
+![[tcp-handshake.png|460]]
+*TCP full lifecycle: 3-way SYN/SYN-ACK/ACK handshake → reliable DATA+ACK exchange → 4-way FIN/ACK teardown. Every segment consumes a sequence-number slot, and every byte delivered must be ACK'd. (Image: Wikimedia Commons)*
 
 TCP guarantees delivery via retransmission with exponential backoff:
 

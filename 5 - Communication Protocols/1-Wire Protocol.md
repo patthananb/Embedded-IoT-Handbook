@@ -154,15 +154,7 @@ All 1-Wire slaves store a **64-bit ROM code**:
 | Skip ROM | 0xCC | Master commands all slaves simultaneously (multicast) |
 | Alarm Search | 0xEC | Like Search ROM but only devices in alarm state respond |
 
-**ROM Code Structure**:
-
-```
-[Family(8 bits)][Serial(48 bits)][CRC(8 bits)]
-   8 bits         48 bits           8 bits
-
-Example DS18B20: Family = 0x28
-  0x28 + Serial_ID + CRC8(0x28 | Serial_ID)
-```
+**ROM Code Structure**: 64 bits total = Family (8 bits) | Serial Number (48 bits) | CRC-8 (8 bits). Example: DS18B20 has Family code 0x28; the full ROM is the family code plus a unique 48-bit serial number, with an 8-bit CRC over the first 56 bits.
 
 ### 5.7.5 CRC-8 (Dallas/Maxim)
 
