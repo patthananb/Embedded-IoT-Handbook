@@ -14,6 +14,13 @@ created: 2026-04-14
 
 > Simulation, analysis, and real-time DSP for embedded control systems.
 
+## DSP Pipeline
+
+```
+Analog Signal → [[Real-Time Signal Processing|ADC (Sampling)]] → [[Real-Time Signal Processing|Digital Filter (FIR/IIR)]]
+    → [[Algorithm Development MOC|Control Logic / FFT]] → [[Real-Time Signal Processing|DAC / Actuation]]
+```
+
 ## Notes
 
 - [[MATLAB-Simulink Model-Based Design]] — Transfer functions, Bode plots, code generation
