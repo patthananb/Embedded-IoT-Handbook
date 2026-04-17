@@ -175,8 +175,8 @@ with time constant $\tau = \frac{C_p}{U_A}$ (typically 1-4 hours for buildings).
 
 ## See Also
 
-- [[Industrial Protocols]]
+- [[Communication Protocols MOC]]
 - [[Gateway Design and Edge Computing]]
 - [[Cloud Integration and Visualization]]
-- [[Wireless Protocols]]
+- [[Communication Protocols MOC]]
 

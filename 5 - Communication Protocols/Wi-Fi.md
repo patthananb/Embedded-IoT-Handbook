@@ -305,5 +305,5 @@ void scanNetworks() {
 
 ---
 ## See Also
-- [[Wireless Protocols]]
-- [[IoT Application Protocols]]
+- [[Communication Protocols MOC]]
+- [[Communication Protocols MOC]]

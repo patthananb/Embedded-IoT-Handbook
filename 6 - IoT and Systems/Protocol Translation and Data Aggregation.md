@@ -145,6 +145,6 @@ $$\Delta t_{max\_allowed} = \frac{T_{period}}{360°} \times \Delta\theta_{tolera
 ## See Also
 
 - [[Gateway Design and Edge Computing]]
-- [[Industrial Protocols]]
-- [[Wireless Protocols]]
+- [[Communication Protocols MOC]]
+- [[Communication Protocols MOC]]
 

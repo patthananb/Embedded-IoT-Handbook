@@ -31,6 +31,6 @@ Open-source stacks like **open62541** (C) allow implementing OPC-UA servers on e
 
 ---
 ## See Also
-- [[Industrial Protocols]]
+- [[Communication Protocols MOC]]
 - [[Modbus]]
 - [[Industrial IoT (IIoT)]]

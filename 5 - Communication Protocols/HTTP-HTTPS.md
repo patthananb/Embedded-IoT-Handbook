@@ -340,5 +340,5 @@ void publishOnChanges() {
 
 ---
 ## See Also
-- [[IoT Application Protocols]]
+- [[Communication Protocols MOC]]
 - [[Wi-Fi]]

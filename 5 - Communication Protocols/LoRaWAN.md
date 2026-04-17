@@ -269,5 +269,5 @@ float getDutyCyclePercent(unsigned long txDuration, unsigned long totalTime) {
 
 ---
 ## See Also
-- [[Wireless Protocols]]
+- [[Communication Protocols MOC]]
 - [[Industrial IoT (IIoT)]]

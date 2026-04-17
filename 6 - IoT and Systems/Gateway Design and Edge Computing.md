@@ -136,7 +136,7 @@ For 100 ms main loop cycle with 1 s watchdog: $T_{pet} = 500$ ms ensures safety 
 
 - [[Protocol Translation and Data Aggregation]]
 - [[Industrial IoT (IIoT)]]
-- [[Wireless Protocols]]
-- [[Industrial Protocols]]
+- [[Communication Protocols MOC]]
+- [[Communication Protocols MOC]]
 - [[Cloud Integration and Visualization]]
 

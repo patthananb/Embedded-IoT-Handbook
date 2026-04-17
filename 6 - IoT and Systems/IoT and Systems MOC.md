@@ -15,7 +15,7 @@ created: 2026-04-14
 ## Data Flow
 
 ```
-Sensors → [[Industrial Protocols]] → [[Gateway Design and Edge Computing|Edge Gateway]]
+Sensors → [[Communication Protocols MOC]] → [[Gateway Design and Edge Computing|Edge Gateway]]
     → [[MQTT]] → [[Cloud Integration and Visualization|Cloud/Grafana]]
 ```
 

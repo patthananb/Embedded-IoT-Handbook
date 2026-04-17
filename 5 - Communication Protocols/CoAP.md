@@ -322,5 +322,5 @@ void connectToWiFi() {
 
 ---
 ## See Also
-- [[IoT Application Protocols]]
+- [[Communication Protocols MOC]]
 - [[MQTT]]

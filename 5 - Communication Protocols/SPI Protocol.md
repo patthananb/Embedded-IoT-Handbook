@@ -364,6 +364,6 @@ void SPI_DMA_receive(uint8_t *buffer, uint16_t length) {
 - [[I2C Protocol]]
 - [[UART Protocol]]
 - [[Microcontroller Platforms]]
-- [[Industrial Protocols]]
+- [[Communication Protocols MOC]]
 - [[1-Wire Protocol]]
 

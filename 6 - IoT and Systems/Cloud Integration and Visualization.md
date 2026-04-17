@@ -224,7 +224,7 @@ Reduces dashboard count from $N_{metrics} \times N_{locations}$ to single parame
 
 ## See Also
 
-- [[IoT Application Protocols]]
+- [[Communication Protocols MOC]]
 - [[Gateway Design and Edge Computing]]
 - [[Industrial IoT (IIoT)]]
 

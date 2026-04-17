@@ -278,5 +278,5 @@ void updateConnectionParams(uint16_t minInt, uint16_t maxInt) {
 
 ---
 ## See Also
-- [[Wireless Protocols]]
+- [[Communication Protocols MOC]]
 - [[ESP-NOW]]

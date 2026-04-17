@@ -336,7 +336,7 @@ Output voltage: $V_{out} = V_{in} \times \frac{10k}{10k + 10k} = V_{in} \times 0
 
 - [[SPI Protocol]]
 - [[I2C Protocol]]
-- [[Industrial Protocols]]
+- [[Communication Protocols MOC]]
 - [[Microcontroller Platforms]]
 - [[1-Wire Protocol]]
 
