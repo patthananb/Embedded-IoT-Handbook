@@ -21,33 +21,43 @@ created: 2026-04-14
 | [[SPI Protocol\|SPI]] | 4 (MOSI+MISO+SCK+CS) | Full | Up to 50+ MHz | ADCs, displays, flash |
 | [[UART Protocol\|UART]] | 2 (TX+RX) | Full | 9.6–921.6 kbps | Debug, GPS, modems |
 | [[1-Wire Protocol\|1-Wire]] | 1 (DQ) | Half | 16 kbps | Temperature sensors |
+| [[USB\|USB]] | 4+ | Full | 12 Mbps–5 Gbps | Debug, peripheral data |
 
 ## Industrial (Device-to-Device)
 
 | Protocol | Medium | Distance | Use Case |
 |----------|--------|----------|----------|
-| [[Industrial Protocols\|CAN Bus]] | Differential pair | 1 km | Automotive, machinery |
-| [[Industrial Protocols\|RS-485]] | Differential pair | 1.2 km | Industrial I/O, PLCs |
-| [[Industrial Protocols\|Modbus RTU/TCP]] | RS-485 / Ethernet | Varies | SCADA, energy meters |
-| [[Industrial Protocols\|RS-232]] | Single-ended | 15 m | Legacy, debug consoles |
+| [[CAN Bus\|CAN Bus]] | Differential pair | 1 km | Automotive, machinery |
+| [[RS-485\|RS-485]] | Differential pair | 1.2 km | Industrial I/O, PLCs |
+| [[Modbus\|Modbus RTU/TCP]] | RS-485 / Ethernet | Varies | SCADA, energy meters |
+| [[RS-232\|RS-232]] | Single-ended | 15 m | Legacy, debug consoles |
+| [[OPC-UA\|OPC-UA]] | Ethernet / IP | Scalable | Industry 4.0, M2M |
+
+## Network Layer
+
+| Protocol | Role | Key Concepts |
+|----------|------|--------------|
+| [[Ethernet\|Ethernet]] | Wired Data Link | MAC, PHY (MII/RMII), RJ45 |
+| [[PoE\|PoE]] | Power + Data | 802.3af/at/bt, PD/PSE |
+| [[Network Fundamentals\|IP Networking]] | Routing/Naming | IPv4/v6, DHCP, DNS, NAT, ICMP |
 
 ## Wireless
 
 | Protocol                        | Range           | Data Rate      | Use Case             |
 | ------------------------------- | --------------- | -------------- | -------------------- |
-| [[Wireless Protocols\|BLE]]     | 10–100 m        | 1–2 Mbps       | Wearables, beacons   |
-| [[Wireless Protocols\|Wi-Fi]]   | 50–100 m        | Up to 600 Mbps | High-bandwidth IoT   |
-| [[Wireless Protocols\|Zigbee]]  | 10–100 m (mesh) | 250 kbps       | Home automation      |
-| [[Wireless Protocols\|LoRaWAN]] | 2–20 km         | 0.3–50 kbps    | Remote sensors, agri |
-| [[Wireless Protocols\|ESP-NOW]] | ~200 m          | 1 Mbps         | P2P sensor clusters  |
-|                                 |                 |                |                      |
+| [[BLE\|BLE]]     | 10–100 m        | 1–2 Mbps       | Wearables, beacons   |
+| [[Wi-Fi\|Wi-Fi]]   | 50–100 m        | Up to 600 Mbps | High-bandwidth IoT   |
+| [[Zigbee\|Zigbee]]  | 10–100 m (mesh) | 250 kbps       | Home automation      |
+| [[LoRaWAN\|LoRaWAN]] | 2–20 km         | 0.3–50 kbps    | Remote sensors, agri |
+| [[ESP-NOW\|ESP-NOW]] | ~200 m          | 1 Mbps         | P2P sensor clusters  |
 
 ## Application Layer (IoT)
 
-- [[IoT Application Protocols|MQTT]] — Pub/sub over TCP, QoS 0/1/2
-- [[IoT Application Protocols|CoAP]] — REST over UDP for constrained devices
-- [[IoT Application Protocols|HTTP/HTTPS]] — Standard REST APIs with TLS
-- [[Wireless Protocols|Zigbee2MQTT]] — Open-source Zigbee-to-MQTT bridge (2000+ devices)
+- [[MQTT\|MQTT]] — Pub/sub over TCP, QoS 0/1/2
+- [[CoAP\|CoAP]] — REST over UDP for constrained devices
+- [[HTTP-HTTPS\|HTTP/HTTPS]] — Standard REST APIs with TLS
+- [[Zigbee2MQTT\|Zigbee2MQTT]] — Open-source Zigbee-to-MQTT bridge (2000+ devices)
+- [[Security Fundamentals\|Security Fundamentals]] — TLS, mTLS, Root of Trust, Secure Boot
 
 ## Conceptual Overview
 

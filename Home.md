@@ -42,7 +42,10 @@ created: 2026-04-14
 [[I2C Protocol]] | [[SPI Protocol]] | [[UART Protocol]] | [[1-Wire Protocol]]
 
 ### Industrial Protocols
-[[Industrial Protocols|CAN / RS-485 / Modbus]] | [[Wireless Protocols|BLE / Wi-Fi / LoRa]]
+[[CAN Bus]] | [[RS-485]] | [[Modbus]] | [[OPC-UA]]
+
+### Wireless Protocols
+[[BLE]] | [[Wi-Fi]] | [[Zigbee]] | [[LoRaWAN]] | [[ESP-NOW]]
 
 ### Motor Control Pipeline
 [[Clarke Transform]] → [[Park Transform]] → [[PID Cascades]] → [[Field-Oriented Control (FOC)]]
